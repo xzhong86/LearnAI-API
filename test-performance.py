@@ -1,0 +1,81 @@
+
+import os
+import time
+from types import SimpleNamespace as OpenStruct
+
+from openai import OpenAI
+
+def test_tps(opts, message):
+    client = OpenAI(api_key=opts.key, base_url=opts.url)
+
+    start_time = time.time()
+    response = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=[
+            {"role": "system", "content": "You are a helpful assistant."},
+            {"role": "user", "content": message},
+        ],
+        stream=False
+    )
+    end_time = time.time()
+
+    interval = end_time - start_time
+    num_tokens = response.usage.total_tokens
+    tps = num_tokens / interval
+    #print(response.choices[0].message.content)
+    print(f"Total Time: {interval:.2f}")
+    print(f"Total Tokens: {num_tokens}")
+    print(f"Tokens per second: {tps:.3f}")
+    pass
+
+def test_tps_all(opts):
+    test_tps(opts, "简单介绍一下你自己。")
+    test_tps(opts, "阐述一下“道可道，非常道”的含义。")
+    test_tps(opts, "介绍一下老子和道家思想，并阐述一下“道可道，非常道”的含义，以及此话在《道德经》中的作用、价值、定位。")
+    pass
+
+
+def test_stream(opts):
+    client = OpenAI(api_key=opts.key, base_url=opts.url)
+
+    start_time = time.time()
+    stream = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=[
+            {"role": "system", "content": "You are a helpful assistant."},
+            {"role": "user", "content": "简述道家思想和儒家思想的不同。"},
+        ],
+        stream=True,
+        max_tokens=1000
+    )
+
+    first_chunk_time = None
+    num_tokens = None
+    for chunk in stream:
+        if chunk.choices[0].delta.content is not None:
+            if first_chunk_time is None:
+                first_chunk_time = time.time()
+            finish_reason = chunk.choices[0].finish_reason
+            if finish_reason:
+                #num_tokens = chunk.usage.completion_tokens)
+                num_tokens = chunk.usage.total_tokens
+
+    end_time = time.time()
+
+    latency  = first_chunk_time - start_time
+    interval = end_time - first_chunk_time
+    tps = num_tokens / interval
+
+    print(f"First chunk latency: {latency:.2f}")
+    print(f"Stream Time: {interval:.2f}")
+    print(f"Stream Tokens: {num_tokens}")
+    print(f"Tokens per second: {tps:.3f}")
+    pass
+
+
+
+opts = OpenStruct()
+opts.key = os.getenv('OPENAI_API_KEY')
+opts.url = os.getenv('OPENAI_API_URL')
+
+test_stream(opts)
