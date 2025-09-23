@@ -10,7 +10,7 @@ def test_tps(opts, message):
 
     start_time = time.time()
     response = client.chat.completions.create(
-        model="deepseek-chat",
+        model=opts.model,
         messages=[
             {"role": "system", "content": "You are a helpful assistant."},
             {"role": "user", "content": message},
@@ -40,7 +40,7 @@ def test_stream(opts):
 
     start_time = time.time()
     stream = client.chat.completions.create(
-        model="deepseek-chat",
+        model=opts.model,
         messages=[
             {"role": "system", "content": "You are a helpful assistant."},
             {"role": "user", "content": "简述道家思想和儒家思想的不同。"},
@@ -73,9 +73,23 @@ def test_stream(opts):
     pass
 
 
+# main
+import argparse
+parser = argparse.ArgumentParser(description="test performance through OpenAI API")
+parser.add_argument("--url", help="base_url for API")
+parser.add_argument("--key", help="api_key for API")
+parser.add_argument("-m","--model", default="deepseek-chat", help="set model id")
+opts = parser.parse_args()
 
-opts = OpenStruct()
-opts.key = os.getenv('OPENAI_API_KEY')
-opts.url = os.getenv('OPENAI_API_URL')
+def error(msg):
+    raise ValueError(msg)
+
+opts.key = opts.key or os.getenv('OPENAI_API_KEY') or error("need key")
+opts.url = opts.url or os.getenv('OPENAI_API_URL') or error("need url")
+
+print( "Run Performance Test:")
+print(f"  API URL: {opts.url}")
+print(f"  API KEY: {opts.key}")
+print(f"  Use Model: {opts.model}")
 
 test_stream(opts)
