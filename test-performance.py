@@ -46,6 +46,7 @@ def test_stream(opts):
             {"role": "user", "content": "简述道家思想和儒家思想的不同。"},
         ],
         stream=True,
+        stream_options={"include_usage": True},
         max_tokens=1000
     )
 
@@ -53,7 +54,7 @@ def test_stream(opts):
     num_tokens = None
     content = ""
     for chunk in stream:
-        if chunk.choices[0].delta.content is not None:
+        if len(chunk.choices) > 0 and chunk.choices[0].delta.content is not None:
             content += chunk.choices[0].delta.content
             if first_chunk_time is None:
                 first_chunk_time = time.time()
