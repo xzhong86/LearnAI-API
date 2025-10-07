@@ -51,14 +51,18 @@ def test_stream(opts):
 
     first_chunk_time = None
     num_tokens = None
+    content = ""
     for chunk in stream:
         if chunk.choices[0].delta.content is not None:
+            content += chunk.choices[0].delta.content
             if first_chunk_time is None:
                 first_chunk_time = time.time()
-            finish_reason = chunk.choices[0].finish_reason
-            if finish_reason:
-                #num_tokens = chunk.usage.completion_tokens)
-                num_tokens = chunk.usage.total_tokens
+        if chunk.usage:
+            num_tokens = chunk.usage.completion_tokens
+
+    if not num_tokens:
+        print("Note: token number not found.")
+        num_tokens = len(content) * 3 / 4
 
     end_time = time.time()
 
