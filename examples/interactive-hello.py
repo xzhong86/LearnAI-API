@@ -2,11 +2,8 @@
 from openai import OpenAI
 import os
 
-def create_client():
-    key = os.getenv('OPENAI_API_KEY')
-    url = os.getenv('OPENAI_API_URL')
-    client = OpenAI(api_key=key, base_url=url)
-    return client
+client = OpenAI( api_key=os.getenv('OPENAI_API_KEY'),
+                base_url=os.getenv('OPENAI_API_URL'))
 
 def get_response(client, model=None, message=None, stream=False):
     model    = model or "deepseek-chat"

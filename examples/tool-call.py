@@ -5,9 +5,8 @@ import os
 import json
 from openai import OpenAI
 
-key = os.getenv('OPENAI_API_KEY')
-url = os.getenv('OPENAI_API_URL')
-client = OpenAI(api_key=key, base_url=url)
+client = OpenAI( api_key=os.getenv('OPENAI_API_KEY'),
+                base_url=os.getenv('OPENAI_API_URL'))
 
 # 第一步：定义我们的工具函数
 def calculator(a, b, operator):
@@ -32,7 +31,7 @@ def calculator(a, b, operator):
         result = f"错误：不支持的操作符 '{operator}'"
     
     print(f"🔧 工具执行: {a} {operator} {b} = {result}")
-    return str(result)  # 转换为字符串，因为API要求content是字符串
+    return str(result)
 
 # 第二步：定义工具描述（JSON Schema）
 tools = [
@@ -65,6 +64,25 @@ tools = [
     }
 ]
 
+def call_tool(tool_call):
+    function_name = tool_call.function.name
+    function_args = json.loads(tool_call.function.arguments)
+            
+    print(f"🔧 检测到工具调用: {function_name}")
+    print(f"📋 调用参数: {function_args}")
+            
+    # 调用对应的工具函数
+    if function_name == "calculator":
+        function_response = calculator(
+            a=function_args.get("a"),
+            b=function_args.get("b"), 
+            operator=function_args.get("operator")
+        )
+    else:
+        function_response = f"错误：未知函数 {function_name}"
+    return function_response
+            
+
 def run_conversation(user_input):
     """
     运行与LLM的对话，处理工具调用
@@ -82,54 +100,40 @@ def run_conversation(user_input):
     
     response_message = response.choices[0].message
     print("🤖 LLM初始响应:", response_message)
-    
+
+    messages = [
+        {"role": "user", "content": user_input},
+        response_message  # 包含tool_calls的助手消息
+    ]
+
     # 第四步：检查LLM是否想要调用工具
-    tool_calls = response_message.tool_calls
-    if tool_calls:
-        # 初始化消息列表，用于最终API调用
-        messages = [
-            {"role": "user", "content": user_input},
-            response_message  # 包含tool_calls的助手消息
-        ]
-        
-        # 第五步：执行所有工具调用
-        for tool_call in tool_calls:
-            function_name = tool_call.function.name
-            function_args = json.loads(tool_call.function.arguments)
-            
-            print(f"🔧 检测到工具调用: {function_name}")
-            print(f"📋 调用参数: {function_args}")
-            
-            # 调用对应的工具函数
-            if function_name == "calculator":
-                function_response = calculator(
-                    a=function_args.get("a"),
-                    b=function_args.get("b"), 
-                    operator=function_args.get("operator")
-                )
-            else:
-                function_response = f"错误：未知函数 {function_name}"
-            
+    while response_message.tool_calls:
+
+        for tool_call in response_message.tool_calls:
+            tool_resp = call_tool(tool_call)
+
             # 将工具执行结果添加到消息历史中
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
-                "content": function_response,
+                "content": tool_resp,
             })
-        
-        # 第六步：第二次API调用 - 让LLM基于工具结果生成最终回答
-        print("🔄 将工具结果发送给LLM生成最终回答...")
-        second_response = client.chat.completions.create(
+
+        print("🔄 将工具结果发送给LLM生成下一步回答...")
+        response = client.chat.completions.create(
             #model="gpt-3.5-turbo-1106",
             model="deepseek-chat",
             messages=messages,
+            tools=tools,
+            tool_choice="auto",  # 让模型自动决定是否调用工具
         )
-        
-        final_answer = second_response.choices[0].message.content
-        return final_answer
-    else:
-        # 如果不需要工具调用，直接返回LLM的响应
-        return response_message.content
+        response_message = response.choices[0].message
+        if response_message.tool_calls:
+            print("🤖 LLM响应:", response_message)
+        messages.append(response_message)
+
+    # last response_message content
+    return response_message.content
 
 # 第七步：测试不同的用例
 def main():
@@ -139,8 +143,8 @@ def main():
     # 测试用例
     test_cases = [
         "请计算 125 乘以 36 等于多少？",
-        #"110除以24再乘以77的结果是什么？", # this will call tool twice
-        "请帮我计算圆的面积，如果半径是5的话",  # 这个应该不会触发计算器
+        "110除以24再乘以77的结果是什么？", # this will call tool twice
+        #"请帮我计算圆的面积，如果半径是5的话",  # 这个应该不会触发计算器
     ]
     
     for i, user_input in enumerate(test_cases, 1):
