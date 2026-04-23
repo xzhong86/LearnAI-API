@@ -42,8 +42,8 @@ def get_api_info(name, info_file, keys_file):
 
 def supplement_args(args):
     if args.api_name:
-        info_file = './llm-api-info.yaml'
-        keys_file = './keys-raw.txt'
+        info_file = './resources/llm-api-info.yaml'
+        keys_file = './resources/keys-raw.txt'
         info = get_api_info(args.api_name, info_file, keys_file)
         args.key = args.key or info['key']
         args.url = args.url or info['url']
