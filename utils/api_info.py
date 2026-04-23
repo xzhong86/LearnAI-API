@@ -47,4 +47,6 @@ def supplement_args(args):
         info = get_api_info(args.api_name, info_file, keys_file)
         args.key = args.key or info['key']
         args.url = args.url or info['url']
+        if hasattr(args, 'model'):
+            args.model = args.model or info['model']
 
