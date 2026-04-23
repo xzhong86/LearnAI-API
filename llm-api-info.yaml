@@ -1,0 +1,21 @@
+---
+- name: deepseek
+  url: https://api.deepseek.com
+  key: key-deepseek
+  model: deepseek-chat
+
+- name: siliconflow
+  url: https://api.siliconflow.cn/v1
+  key: key-siliconflow
+  model: deepseek-ai/DeepSeek-V3.1
+
+- name: kimi
+  url: https://api.moonshot.cn/v1
+  key: key-kimi
+  model: kimi-k2.6
+
+# https://bailian.console.aliyun.com/?tab=api#/api/?type=model&url=2712576
+- name: aliyun
+  url: https://dashscope.aliyuncs.com/compatible-mode/v1
+  key: key-aliyun
+  model: qwen3-235b-a22b
