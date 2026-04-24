@@ -1,30 +1,27 @@
 #!/bin/zsh
 
-test_log_file=./perf-report.log
+tools=./tools
+
+date=$(date "+%Y%m%d-%H%M")
+test_log_file=./log/perf-$date.log
 
 function do-test() {
-    model=$1
-    python ./test-performance.py -m $model | tee -a $test_log_file
+    # do-test api-name model
+    uv run ./test-performance.py -a $1 -m $2 | tee -a $test_log_file
 }
 
-source api-env.zsh
+do-test deepseek deepseek-chat
 
-set-api-sf  # silicon flow
-show-api-env
-has_qwen3=$(python ./list-models.py | grep Qwen3-30B-A3B-Instruct-2507)
-[ -n "$has_qwen3" ] || exit 1
+do-test aliyun qwen3.6-flash
+do-test aliyun qwen3.6-35b-a3b
+do-test aliyun qwen3.6-27b
+do-test aliyun qwen3.6-plus
 
-touch $test_log_file
-date +"Test Date: %Y-%m-%dT%H:%M:%S%z" | tee -a $test_log_file
-
-do-test Qwen/Qwen3-30B-A3B-Instruct-2507
-do-test deepseek-ai/DeepSeek-V3.1
-
-set-api-ds
-do-test deepseek-chat
-
-set-api-ali
-do-test qwen3-235b-a22b
-do-test qwen3-30b-a3b
+do-test siliconflow Qwen/Qwen3.6-35B-A3B
+do-test siliconflow Qwen/Qwen3.6-27B
 
 echo "" >> $test_log_file
+
+yaml_file=./log/result-$date.yaml
+$tools/conv-log-to-yaml.rb $test_log_file > $yaml_file
+$tools/print-table.rb $yaml_file

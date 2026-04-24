@@ -1,6 +1,7 @@
 
 import os
 import time
+from datetime import datetime
 from types import SimpleNamespace as OpenStruct
 from openai import OpenAI
 from utils.api_info import supplement_args
@@ -95,6 +96,11 @@ def main():
     opts.key = opts.key or os.getenv('OPENAI_API_KEY') or error("need key")
     opts.url = opts.url or os.getenv('OPENAI_API_URL') or error("need url")
 
+    now = datetime.now()
+    local_now = datetime.now().astimezone()
+    date_str  = local_now.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+    print(f"Test Date: {date_str}")
     print( "Run Performance Test:")
     print(f"  API URL: {opts.url}")
     print(f"  API KEY: {opts.key}")
